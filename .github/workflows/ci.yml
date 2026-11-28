@@ -67,4 +67,4 @@ jobs:
         with:
           context: ./${{ matrix.service }}
           push: true
-          tags: ghcr.io/${{ toLowerCase(github.repository_owner) }}/${{ matrix.service }}:latest
+          tags: ghcr.io/artem-vmo/${{ matrix.service }}:latest
