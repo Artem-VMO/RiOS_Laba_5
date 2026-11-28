@@ -1,0 +1,95 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: laba4-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  wiremock:
+    image: wiremock/wiremock:3.13.2
+    container_name: laba4-wiremock
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./wiremock/mappings:/home/wiremock/mappings:ro
+    command: ["--disable-banner", "--verbose"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/__admin/health"]
+      interval: 5s
+      retries: 10
+
+  pass-service:
+    build: ./pass-service
+    container_name: laba4-pass
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+
+  parking-service:
+    build:
+      context: ./parking-service
+    container_name: laba4-parking
+    environment:
+      PARKING_MODE: ok
+    ports:
+      - "8085:8080"
+    expose:
+      - "50051"
+
+  access-service:
+    build:
+      context: ./access-service
+    container_name: laba4-access
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      PASS_SERVICE_URL: http://pass-service:8080
+      PARKING_ADDR: parking-service:50051
+    depends_on:
+      - rabbitmq
+      - pass-service
+      - parking-service
+    ports:
+      - "8083:8080"
+      - "50052:50051"
+
+  iot-gateway-service:
+    build:
+      context: ./iot-gateway-service
+    container_name: laba4-iot
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      ACCESS_ADDR: access-service:50051
+    depends_on:
+      - rabbitmq
+      - access-service
+    ports:
+      - "8084:8080"
+
+  panel:
+    image: nginx:alpine
+    container_name: laba4-panel
+    ports:
+      - "8080:80"
+    volumes:
+      - ./panel:/usr/share/nginx/html:ro
+    depends_on:
+      - iot-gateway-service
+      - wiremock
+
+volumes:
+  rabbitmq-data:

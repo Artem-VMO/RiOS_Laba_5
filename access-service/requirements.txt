@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+grpcio
+grpcio-tools
+protobuf
+httpx
+pika
+pytest
+httpx

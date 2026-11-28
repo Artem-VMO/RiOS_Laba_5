@@ -1,0 +1,16 @@
+syntax = "proto3";
+package access;
+
+service AccessService {
+  rpc CheckAccess (CheckAccessRequest) returns (CheckAccessResponse);
+}
+
+message CheckAccessRequest {
+  string plate = 1;
+  string gateId = 2;
+}
+
+message CheckAccessResponse {
+  bool accessGranted = 1;
+  string message = 2;
+}

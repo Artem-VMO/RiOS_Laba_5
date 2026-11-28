@@ -1,0 +1,12 @@
+{
+  "name": "bank callback success",
+  "request": {
+    "method": "POST",
+    "urlPath": "/internal/v1/payments/callback"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "accepted": true }
+  }
+}

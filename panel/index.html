@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Laba4 — панель управления КПП</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; }
+    button { padding: 0.5rem 1rem; margin: 0.3rem; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 1rem; overflow: auto; min-height: 120px; }
+    a { color: #0a58ca; }
+  </style>
+</head>
+<body>
+  <h1>Панель управления КПП</h1>
+
+  <h2>1. Режим парковки</h2>
+  <button onclick="setParking('ok')">Место есть</button>
+  <button onclick="setParking('fail')">Мест нет</button>
+  <span id="parking-mode" style="margin-left:1rem; font-weight:bold;">—</span>
+
+  <h2>2. Событие от камеры</h2>
+  <input id="plate" value="А001АА161" style="padding:0.5rem; width:200px;">
+  <button onclick="sendCamera()">Отправить номер в iot-gateway</button>
+
+  <h2>3. Результат</h2>
+  <pre id="log">—</pre>
+
+  <h2>4. Полезные ссылки</h2>
+  <ul>
+    <li><a href="http://localhost:15672" target="_blank">RabbitMQ Management</a> (guest/guest)</li>
+    <li><a href="http://localhost:8081/__admin/mappings" target="_blank">WireMock Mappings</a></li>
+    <li><a href="http://localhost:8081/__admin/requests" target="_blank">WireMock Requests Log</a></li>
+    <li><a href="http://localhost:8083/health" target="_blank">access-service health</a></li>
+    <li><a href="http://localhost:8085/admin/mode" target="_blank">parking-service admin</a></li>
+  </ul>
+
+  <script>
+    const log = (msg) => {
+      document.getElementById('log').textContent =
+        new Date().toLocaleTimeString() + ' — ' + msg + '\n' +
+        document.getElementById('log').textContent;
+    };
+
+    async function refreshParkingMode() {
+      try {
+        const resp = await fetch('http://localhost:8085/admin/mode');
+        const data = await resp.json();
+        document.getElementById('parking-mode').textContent = data.mode;
+      } catch (e) {
+        document.getElementById('parking-mode').textContent = 'недоступен';
+      }
+    }
+
+    async function setParking(mode) {
+      try {
+        const resp = await fetch('http://localhost:8085/admin/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode })
+        });
+        const data = await resp.json();
+        document.getElementById('parking-mode').textContent = data.mode;
+        log('Режим парковки: ' + data.mode + ' (' + (mode === 'ok' ? 'место есть' : 'мест нет') + ')');
+      } catch (e) {
+        log('Ошибка переключения режима: ' + e.message);
+      }
+    }
+
+    async function sendCamera() {
+      const plate = document.getElementById('plate').value;
+      log('Отправка номера ' + plate + ' в iot-gateway...');
+      try {
+        const resp = await fetch('http://localhost:8084/api/v1/camera/events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plate, cameraId: 'CAM-ENTRY-1' })
+        });
+        const data = await resp.json();
+        log('Ответ (' + resp.status + '): ' + JSON.stringify(data));
+      } catch (e) {
+        log('Ошибка: ' + e.message);
+      }
+    }
+
+    refreshParkingMode();
+  </script>
+</body>
+</html>

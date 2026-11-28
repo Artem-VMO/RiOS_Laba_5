@@ -1,0 +1,15 @@
+syntax = "proto3";
+package parking;
+
+service ParkingService {
+  rpc ReserveSpot (ReserveSpotRequest) returns (ReserveSpotResponse);
+}
+
+message ReserveSpotRequest {
+  string passId = 1;
+}
+
+message ReserveSpotResponse {
+  string spotId = 1;
+  int32 ttlSeconds = 2;
+}
