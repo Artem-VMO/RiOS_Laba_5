@@ -6,4 +6,3 @@ protobuf
 httpx
 pika
 pytest
-httpx
